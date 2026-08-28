@@ -12,7 +12,7 @@ Click the button to open the transcript and copy it directly to your clipboard.
 6. Select the extracted folder containing `manifest.json`.
 7. Open a YouTube video and click **Transcript**.
    
-##(Reload the page once, if the button doesnt appear)
+## *Reload the page once, if the button doesnt appear*
 
 
 ## Requirements
