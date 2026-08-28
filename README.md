@@ -11,8 +11,9 @@ Click the button to open the transcript and copy it directly to your clipboard.
 5. Click **Load unpacked**.
 6. Select the extracted folder containing `manifest.json`.
 7. Open a YouTube video and click **Transcript**.
-   ${\color{red}This text is red}$   
- ## *Reload the page once, if the button doesnt appear*
+
+${\color{red} ## *Reload the page once, if the button doesnt appear*}$   
+
 
 
 ## Requirements
