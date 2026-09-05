@@ -1,4 +1,5 @@
 # YouTube One-Click Transcript
+(One Step Solution)
 
 A browser extension that adds a **Transcript** button to YouTube video pages.  
 Click the button to open the transcript and copy it directly to your clipboard.
