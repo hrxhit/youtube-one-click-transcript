@@ -1,12 +1,22 @@
 {
   "manifest_version": 3,
   "name": "YouTube One-Click Transcript",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "description": "Copy a YouTube video's transcript to your clipboard with one click.",
   "permissions": [
     "clipboardWrite"
   ],
   "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "inject.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
     {
       "matches": [
         "https://www.youtube.com/*"

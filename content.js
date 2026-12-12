@@ -1,229 +1,390 @@
-// ==UserScript==
-// @name         YouTube Native Transcript Button (Fixed)
-// @namespace    http://tampermonkey.net/
-// @version      5.0
-// @match        https://www.youtube.com/*
-// @grant        none
-// @run-at       document-end
-// ==/UserScript==
-
+// content.js — Runs in ISOLATED world (handles UI injection + synchronous-gesture clipboard copy)
 (() => {
   "use strict";
 
   const BUTTON_ID = "my-yt-transcript-button";
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const PANEL_ID = "my-yt-transcript-panel";
+  let reqCounter = 0;
+  let isBusy = false;
+  let resetTimer = null;
 
-  // =========================================================
-  // 1. FIND NATIVE TRANSCRIPT BUTTON
-  // =========================================================
-  function findNativeTranscriptButton() {
+  function getVideoId() {
+    const u = new URL(window.location.href);
+    if (u.searchParams.get("v")) return u.searchParams.get("v");
+    const m = u.pathname.match(/^\/(?:live|shorts|embed)\/([A-Za-z0-9_-]{6,})/);
+    return m ? m[1] : null;
+  }
+
+  function isWatchPage() {
     return (
-      document.querySelector("#description ytd-video-description-transcript-section-renderer button") ||
-      document.querySelector("ytd-video-description-transcript-section-renderer button") ||
-      document.querySelector('button[aria-label*="transcript" i]') ||
-      document.querySelector('button[aria-label*="Transcript" i]')
+      window.location.pathname.startsWith("/watch") ||
+      window.location.pathname.startsWith("/live/")
     );
   }
 
   // =========================================================
-  // 2. FIND TRANSCRIPT PANEL
+  // 1. FETCH TRANSCRIPT VIA MAIN WORLD BRIDGE
   // =========================================================
-  function findTranscriptPanel() {
-    return (
-      document.querySelector('[target-id="engagement-panel-searchable-transcript"]') ||
-      document.querySelector("ytd-transcript-search-panel-renderer") ||
-      document.querySelector("ytd-transcript-renderer")
-    );
-  }
-
-  // =========================================================
-  // 3. OPEN TRANSCRIPT
-  // =========================================================
-  async function openTranscript() {
-    const existing = findTranscriptPanel();
-    if (existing && existing.getAttribute("visibility") === "ENGAGEMENT_PANEL_VISIBILITY_EXPANDED") {
-      return;
-    }
-
-    let nativeButton = findNativeTranscriptButton();
-
-    // Agar button DOM me nahi dikh raha toh description expand karo
-    if (!nativeButton) {
-      const expandBtn =
-        document.querySelector("#description-inline-expander") ||
-        document.querySelector("tp-yt-paper-button#expand") ||
-        document.querySelector("#expand.ytd-text-inline-expander");
-      if (expandBtn) {
-        expandBtn.click();
-        await sleep(300);
-      }
-    }
-
-    for (let i = 0; i < 20; i++) {
-      nativeButton = findNativeTranscriptButton();
-      if (nativeButton) {
-        nativeButton.click();
-        return;
-      }
-      await sleep(250);
-    }
-
-    const hiddenPanel = document.querySelector('[target-id="engagement-panel-searchable-transcript"]');
-    if (hiddenPanel) {
-      hiddenPanel.setAttribute("visibility", "ENGAGEMENT_PANEL_VISIBILITY_EXPANDED");
-      return;
-    }
-
-    throw new Error("Transcript button nahi mila (kya is video me captions hain?)");
-  }
-
-  // =========================================================
-  // 4. WAIT FOR PANEL & TEXT
-  // =========================================================
-  function waitForTranscriptPanel(timeout = 10000) {
+  function fetchTranscriptFromMainWorld(videoId) {
     return new Promise((resolve, reject) => {
-      const existing = findTranscriptPanel();
-      if (existing) return resolve(existing);
+      const requestId = `req_${Date.now()}_${++reqCounter}`;
+      let done = false;
 
-      const observer = new MutationObserver(() => {
-        const panel = findTranscriptPanel();
-        if (panel) {
-          observer.disconnect();
-          resolve(panel);
-        }
-      });
+      const timer = setTimeout(() => {
+        if (done) return;
+        done = true;
+        window.removeEventListener("YT_TRANSCRIPT_RESULT", onResult);
+        reject(new Error("Transcript request timed out."));
+      }, 15000);
 
-      observer.observe(document.body, { childList: true, subtree: true });
-
-      setTimeout(() => {
-        observer.disconnect();
-        reject(new Error("Transcript panel open nahi hua."));
-      }, timeout);
-    });
-  }
-
-  function getTranscriptText(panel) {
-    const segments = [...panel.querySelectorAll(".segment-text, ytd-transcript-segment-renderer")];
-
-    if (segments.length > 0) {
-      const text = segments
-        .map((s) => (s.textContent || "").replace(/\s+/g, " ").trim())
-        .filter(Boolean)
-        .join(" ");
-      if (text.length > 20) return text;
-    }
-
-    const fallback = (panel.innerText || "").replace(/\s+/g, " ").trim();
-    return fallback.length > 20 ? fallback : "";
-  }
-
-  function waitForTranscriptText(panel, timeout = 10000) {
-    return new Promise((resolve, reject) => {
-      const start = Date.now();
-      const interval = setInterval(() => {
-        const text = getTranscriptText(panel);
-        if (text) {
-          clearInterval(interval);
-          resolve(text);
+      function onResult(e) {
+        let data;
+        try {
+          data = JSON.parse(e.detail);
+        } catch {
           return;
         }
-        if (Date.now() - start >= timeout) {
-          clearInterval(interval);
-          reject(new Error("Transcript text load nahi ho paya."));
+        if (!data || data.requestId !== requestId) return;
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        window.removeEventListener("YT_TRANSCRIPT_RESULT", onResult);
+
+        if (data.ok && data.text) {
+          console.log(`[YT Transcript] Fetched ${data.text.length} chars via ${data.source}`);
+          resolve(data.text);
+        } else {
+          reject(new Error(data.error || "Transcript unavailable."));
         }
-      }, 200);
+      }
+
+      window.addEventListener("YT_TRANSCRIPT_RESULT", onResult);
+      window.dispatchEvent(
+        new CustomEvent("YT_TRANSCRIPT_GET", {
+          detail: { requestId, videoId },
+        })
+      );
     });
   }
 
   // =========================================================
-  // 5. MAIN COPY HANDLER
+  // 2. CLIPBOARD HELPERS (SYNCHRONOUS + ASYNC FALLBACKS)
   // =========================================================
-  async function handleClick() {
-    const btn = document.getElementById(BUTTON_ID);
+  function execCommandCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText =
+      "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;";
+    document.body.appendChild(ta);
+    ta.focus({ preventScroll: true });
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+
+  async function fallbackCopyText(text) {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        console.warn("[YT Transcript] writeText fallback failed:", e);
+      }
+    }
+    try {
+      if (execCommandCopy(text)) return true;
+    } catch (e) {
+      console.warn("[YT Transcript] execCommand fallback failed:", e);
+    }
+    return false;
+  }
+
+  // =========================================================
+  // 3. FALLBACK MODAL PANEL (ONLY IF CLIPBOARD API BLOCKED)
+  // =========================================================
+  function showFallbackPanel(text) {
+    const existing = document.getElementById(PANEL_ID);
+    if (existing) existing.remove();
+
+    const dark = document.documentElement.hasAttribute("dark");
+    const overlay = document.createElement("div");
+    overlay.id = PANEL_ID;
+    if (dark) overlay.classList.add("yt-transcript-dark");
+
+    const box = document.createElement("div");
+    box.className = "my-yt-transcript-box";
+
+    const header = document.createElement("div");
+    header.className = "my-yt-transcript-header";
+
+    const title = document.createElement("span");
+    title.textContent = "Transcript";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "✕";
+    closeBtn.setAttribute("aria-label", "Close");
+    closeBtn.addEventListener("click", () => overlay.remove());
+
+    header.append(title, closeBtn);
+
+    const ta = document.createElement("textarea");
+    ta.id = "my-yt-transcript-text";
+    ta.readOnly = true;
+    ta.value = text;
+
+    const copyBtn = document.createElement("button");
+    copyBtn.id = "my-yt-copy";
+    copyBtn.type = "button";
+    copyBtn.textContent = "Copy Transcript";
+    copyBtn.addEventListener("click", async () => {
+      // Synchronous inside this click handler -> always works even on strict Wayland
+      let copied = false;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch {}
+      if (!copied) copied = execCommandCopy(text);
+
+      if (copied) {
+        copyBtn.textContent = "✓ Copied!";
+        toast("✓ Transcript copied! (" + text.length + " chars)");
+        setTimeout(() => overlay.remove(), 600);
+      } else {
+        ta.focus();
+        ta.select();
+        toast("Press Ctrl+C to copy", true);
+      }
+    });
+
+    overlay.addEventListener("click", (ev) => {
+      if (ev.target === overlay) overlay.remove();
+    });
+
+    box.append(header, ta, copyBtn);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+    ta.focus();
+    ta.select();
+  }
+
+  // =========================================================
+  // 4. TOAST NOTIFICATION
+  // =========================================================
+  function toast(msg, isError = false) {
+    const old = document.getElementById("yt-transcript-toast");
+    if (old) old.remove();
+
+    const el = document.createElement("div");
+    el.id = "yt-transcript-toast";
+    el.textContent = msg;
+    el.style.cssText = `
+      position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+      background:${isError ? "#c00" : "#2ba640"}; color:#fff;
+      padding:10px 24px; border-radius:8px; font-size:14px; font-weight:500;
+      z-index:9999999; box-shadow:0 4px 12px rgba(0,0,0,0.3);
+      transition:opacity 0.3s; font-family:Roboto, Arial, sans-serif;
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      setTimeout(() => el.remove(), 300);
+    }, 3000);
+  }
+
+  // =========================================================
+  // 5. BUTTON STATE HELPERS
+  // =========================================================
+  function applyDefaultButtonStyle(btn) {
+    const dark = document.documentElement.hasAttribute("dark");
+    btn.style.cssText = `
+      border:1px solid ${dark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.1)"};
+      border-radius:18px; padding:0 14px; height:36px; margin-right:8px;
+      cursor:pointer; font-size:14px; font-weight:500;
+      background:${dark ? "#272727" : "#f2f2f2"};
+      color:${dark ? "#fff" : "#0f0f0f"};
+      white-space:nowrap; display:inline-flex; align-items:center;
+      justify-content:center; flex-shrink:0;
+      transition:background 0.2s, color 0.2s;
+    `;
+  }
+
+  function resetBtn(btn) {
     if (!btn) return;
+    btn.textContent = "📜 Transcript";
+    btn.disabled = false;
+    applyDefaultButtonStyle(btn);
+  }
+
+  // =========================================================
+  // 6. MAIN CLICK HANDLER
+  // =========================================================
+  async function handleClick(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    const btn = document.getElementById(BUTTON_ID);
+    if (!btn || isBusy) return;
+
+    const videoId = getVideoId();
+    if (!videoId) {
+      toast("Video ID nahi mila.", true);
+      return;
+    }
+
+    isBusy = true;
+    clearTimeout(resetTimer);
+
+    // Kick off transcript fetch synchronously inside the click handler
+    const transcriptPromise = fetchTranscriptFromMainWorld(videoId);
+
+    // CRITICAL FOR BRAVE / LINUX WAYLAND:
+    // Initiate navigator.clipboard.write() synchronously during the click event
+    // with a Promise<Blob> so Ozone/Wayland preserves user activation across async fetch!
+    let syncClipboardPromise = null;
+    if (navigator.clipboard?.write && typeof ClipboardItem === "function") {
+      try {
+        const blobPromise = transcriptPromise.then(
+          (text) => new Blob([text], { type: "text/plain" })
+        );
+        syncClipboardPromise = navigator.clipboard.write([
+          new ClipboardItem({ "text/plain": blobPromise }),
+        ]);
+      } catch (clipErr) {
+        console.warn("[YT Transcript] Sync ClipboardItem init failed:", clipErr);
+        syncClipboardPromise = null;
+      }
+    }
+
+    btn.textContent = "⏳ Fetching...";
+    btn.disabled = true;
 
     try {
+      const text = await transcriptPromise;
       btn.textContent = "⏳ Copying...";
-      btn.disabled = true;
 
-      await openTranscript();
-      const panel = await waitForTranscriptPanel();
-      const text = await waitForTranscriptText(panel);
+      let copied = false;
+      if (syncClipboardPromise) {
+        try {
+          await syncClipboardPromise;
+          copied = true;
+        } catch (clipErr) {
+          console.warn("[YT Transcript] Sync ClipboardItem write rejected:", clipErr);
+        }
+      }
 
-      await navigator.clipboard.writeText(text);
+      if (!copied) {
+        copied = await fallbackCopyText(text);
+      }
 
-      btn.textContent = "✓ Copied!";
-      setTimeout(() => {
-        btn.textContent = "📜 Transcript";
-        btn.disabled = false;
-      }, 1500);
+      if (copied) {
+        btn.textContent = "✓ Copied!";
+        btn.style.background = "#2ba640";
+        btn.style.color = "#fff";
+        toast("✓ Transcript copied! (" + text.length + " chars)");
+      } else {
+        btn.textContent = "📄 Opened";
+        showFallbackPanel(text);
+        toast("Click 'Copy Transcript' to copy", true);
+      }
+
+      resetTimer = setTimeout(() => resetBtn(btn), 2000);
     } catch (err) {
-      console.error(err);
+      console.error("[YT Transcript]", err);
+      // Prevent unhandled rejection warning on syncClipboardPromise if transcriptPromise rejected
+      if (syncClipboardPromise) syncClipboardPromise.catch(() => {});
+
       btn.textContent = "❌ Failed";
-      alert(err.message);
-      setTimeout(() => {
-        btn.textContent = "📜 Transcript";
-        btn.disabled = false;
-      }, 2000);
+      btn.style.background = "#c00";
+      btn.style.color = "#fff";
+      toast(err?.message || "Failed to fetch transcript.", true);
+      resetTimer = setTimeout(() => resetBtn(btn), 2500);
+    } finally {
+      isBusy = false;
     }
   }
 
   // =========================================================
-  // 6. INJECTION ENGINE (No Reload Needed)
+  // 7. BUTTON INJECTION (VISIBLE TARGET ONLY)
   // =========================================================
-  function injectButton() {
-    if (!window.location.pathname.startsWith("/watch")) return;
-
-    const target =
-      document.querySelector("ytd-watch-metadata #top-level-buttons-computed") ||
-      document.querySelector("#top-level-buttons-computed") ||
-      document.querySelector("#actions-inner #top-level-buttons-computed") ||
-      document.querySelector("#owner");
-
-    if (!target) return;
-
-    // Agar target container me button already exist karta hai, return
-    if (target.querySelector(`#${BUTTON_ID}`)) return;
-
-    // Agar DOM me purana detached button hai toh clean karo
-    const oldBtn = document.getElementById(BUTTON_ID);
-    if (oldBtn) oldBtn.remove();
-
-    const isDarkMode = document.documentElement.hasAttribute("dark");
-
-    const button = document.createElement("button");
-    button.id = BUTTON_ID;
-    button.textContent = "📜 Transcript";
-    button.style.cssText = `
-      border: 1px solid ${isDarkMode ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.1)"};
-      border-radius: 18px;
-      padding: 0 14px;
-      height: 36px;
-      margin-right: 8px;
-      cursor: pointer;
-      font-size: 14px;
-      font-weight: 500;
-      background: ${isDarkMode ? "#272727" : "#f2f2f2"};
-      color: ${isDarkMode ? "#ffffff" : "#0f0f0f"};
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    `;
-
-    button.addEventListener("click", handleClick);
-    target.prepend(button);
+  function isVisibleElement(el) {
+    if (!el || !el.isConnected) return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return false;
+    const style = getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
   }
 
-  // YouTube navigation watcher
-  let checkTimer = setInterval(injectButton, 400);
+  function findVisibleTarget() {
+    const selectors = [
+      "ytd-watch-metadata #top-level-buttons-computed",
+      "#actions #top-level-buttons-computed",
+      "#top-level-buttons-computed",
+      "ytd-watch-metadata #actions-inner",
+      "#owner",
+    ];
+    for (const sel of selectors) {
+      const candidates = document.querySelectorAll(sel);
+      for (const el of candidates) {
+        if (isVisibleElement(el)) return el;
+      }
+    }
+    return null;
+  }
+
+  function injectButton() {
+    if (!isWatchPage()) return;
+
+    const target = findVisibleTarget();
+    if (!target) return;
+
+    const existing = document.getElementById(BUTTON_ID);
+    if (existing && isBusy) return;
+    if (existing && existing.parentElement === target && isVisibleElement(existing)) {
+      return;
+    }
+
+    if (existing) existing.remove();
+
+    const btn = document.createElement("button");
+    btn.id = BUTTON_ID;
+    btn.type = "button";
+    btn.textContent = "📜 Transcript";
+    applyDefaultButtonStyle(btn);
+    btn.addEventListener("click", handleClick);
+    target.prepend(btn);
+  }
+
+  let injectScheduled = false;
+  function scheduleInject() {
+    if (injectScheduled) return;
+    injectScheduled = true;
+    requestAnimationFrame(() => {
+      injectScheduled = false;
+      injectButton();
+    });
+  }
+
+  const observer = new MutationObserver(() => {
+    if (isWatchPage()) scheduleInject();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  setInterval(injectButton, 1000);
+  injectButton();
 
   document.addEventListener("yt-navigate-finish", () => {
-    clearInterval(checkTimer);
-    setTimeout(() => {
-      injectButton();
-      checkTimer = setInterval(injectButton, 400);
-    }, 200);
+    setTimeout(injectButton, 150);
+    setTimeout(injectButton, 600);
+  });
+  document.addEventListener("yt-page-data-updated", () => {
+    setTimeout(injectButton, 150);
   });
 })();

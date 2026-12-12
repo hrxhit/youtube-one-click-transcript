@@ -1,42 +1,48 @@
 #my-yt-transcript-button {
   border: none;
   border-radius: 18px;
-  padding: 8px 14px;
+  padding: 0 14px;
+  height: 36px;
   margin-right: 8px;
   cursor: pointer;
   font-size: 14px;
+  font-weight: 500;
   background: #f2f2f2;
   color: #0f0f0f;
 }
 
 #my-yt-transcript-button:hover {
-  background: #e5e5e5;
+  filter: brightness(0.95);
 }
 
 #my-yt-transcript-panel {
   position: fixed;
   inset: 0;
-  z-index: 999999;
-  background: rgba(0, 0, 0, 0.55);
-
+  z-index: 9999999;
+  background: rgba(0, 0, 0, 0.6);
   display: flex;
   justify-content: center;
   align-items: center;
+  font-family: Roboto, Arial, sans-serif;
 }
 
 .my-yt-transcript-box {
   width: min(700px, 90vw);
-  height: min(700px, 80vh);
-
-  background: white;
+  height: min(640px, 80vh);
+  background: #fff;
+  color: #0f0f0f;
   border-radius: 12px;
   padding: 18px;
-
   display: flex;
   flex-direction: column;
   gap: 12px;
-
   box-sizing: border-box;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+#my-yt-transcript-panel.yt-transcript-dark .my-yt-transcript-box {
+  background: #212121;
+  color: #f1f1f1;
 }
 
 .my-yt-transcript-header {
@@ -44,11 +50,13 @@
   justify-content: space-between;
   align-items: center;
   font-size: 18px;
+  font-weight: 600;
 }
 
 .my-yt-transcript-header button {
   border: none;
   background: transparent;
+  color: inherit;
   font-size: 20px;
   cursor: pointer;
 }
@@ -58,21 +66,26 @@
   width: 100%;
   resize: none;
   box-sizing: border-box;
-
   padding: 12px;
-
-  font-family: Arial, sans-serif;
+  font-family: Roboto, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.6;
-
   border: 1px solid #ddd;
   border-radius: 8px;
+  background: inherit;
+  color: inherit;
+}
+
+#my-yt-transcript-panel.yt-transcript-dark #my-yt-transcript-text {
+  border-color: #444;
 }
 
 #my-yt-copy {
-  padding: 10px;
+  padding: 10px 16px;
   border: none;
   border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
+  background: #065fd4;
+  color: #fff;
 }
