@@ -174,47 +174,84 @@
     return btoa(bin);
   }
 
+  function formatTimestampMs(ms) {
+    if (ms === null || ms === undefined || ms === "") return "";
+    const num = Number(ms);
+    if (!Number.isFinite(num) || num < 0) return "";
+    const totalSec = Math.floor(num / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) {
+      return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  function formatTranscriptLine(ts, rawText) {
+    const cleanText = (rawText || "").replace(/\s+/g, " ").trim();
+    if (!cleanText) return "";
+    const cleanTs = (ts || "").replace(/\s+/g, " ").trim();
+    if (!cleanTs) return cleanText;
+    if (cleanText === cleanTs || cleanText.startsWith(`${cleanTs} `)) return cleanText;
+    return `${cleanTs} ${cleanText}`;
+  }
+
+  function extractRunsText(node) {
+    if (!node) return "";
+    if (typeof node === "string") return node;
+    if (typeof node.simpleText === "string") return node.simpleText;
+    if (typeof node.content === "string") return node.content;
+    if (node.elementsAttributedString?.content) return node.elementsAttributedString.content;
+    if (Array.isArray(node.runs)) return node.runs.map((r) => r.text || "").join("");
+    return "";
+  }
+
   function extractSegmentsFromJson(root) {
     const lines = [];
 
-    function walk(node) {
+    function walk(node, inheritedTs = "") {
       if (!node || typeof node !== "object") return;
+
+      const nextTs =
+        (typeof node.timelineItemViewModel?.timestamp === "string" &&
+          node.timelineItemViewModel.timestamp.trim()) ||
+        inheritedTs;
 
       if (node.transcriptSegmentViewModel) {
         const vm = node.transcriptSegmentViewModel;
-        const txt =
-          vm.simpleText ||
-          vm.snippet?.elementsAttributedString?.content ||
-          (Array.isArray(vm.snippet?.runs) ? vm.snippet.runs.map((r) => r.text || "").join("") : "");
-        if (txt) {
-          const clean = txt.replace(/\s+/g, " ").trim();
-          if (clean) lines.push(clean);
-        }
+        const txt = vm.simpleText || extractRunsText(vm.snippet);
+        const ts =
+          (typeof vm.timestamp === "string" && vm.timestamp.trim()) ||
+          extractRunsText(vm.startTimeText).trim() ||
+          (vm.startMs != null ? formatTimestampMs(vm.startMs) : "") ||
+          nextTs;
+        const line = formatTranscriptLine(ts, txt);
+        if (line) lines.push(line);
         return;
       }
 
       if (node.transcriptSegmentRenderer) {
         const sr = node.transcriptSegmentRenderer;
-        const txt =
-          (Array.isArray(sr.snippet?.runs) ? sr.snippet.runs.map((r) => r.text || "").join("") : "") ||
-          sr.snippet?.simpleText ||
-          "";
-        if (txt) {
-          const clean = txt.replace(/\s+/g, " ").trim();
-          if (clean) lines.push(clean);
-        }
+        const txt = extractRunsText(sr.snippet);
+        const ts =
+          extractRunsText(sr.startTimeText).trim() ||
+          (sr.startMs != null ? formatTimestampMs(sr.startMs) : "") ||
+          nextTs;
+        const line = formatTranscriptLine(ts, txt);
+        if (line) lines.push(line);
         return;
       }
 
       if (Array.isArray(node)) {
-        for (const item of node) walk(item);
+        for (const item of node) walk(item, nextTs);
       } else {
-        for (const key of Object.keys(node)) walk(node[key]);
+        for (const key of Object.keys(node)) walk(node[key], nextTs);
       }
     }
 
     walk(root);
-    return lines.join(" ").replace(/\s+/g, " ").trim();
+    return lines.join("\n").trim();
   }
 
   function findPanelParamsInWatchData(videoId) {
@@ -352,10 +389,12 @@
           const parts = [];
           for (const ev of json.events) {
             if (!Array.isArray(ev.segs)) continue;
-            const seg = ev.segs.map((s) => s.utf8 || "").join("").replace(/\n/g, " ").trim();
-            if (seg) parts.push(seg);
+            const seg = ev.segs.map((s) => s.utf8 || "").join("").replace(/\n/g, " ");
+            const ts = ev.tStartMs != null ? formatTimestampMs(ev.tStartMs) : "";
+            const line = formatTranscriptLine(ts, seg);
+            if (line) parts.push(line);
           }
-          const full = parts.join(" ").replace(/\s+/g, " ").trim();
+          const full = parts.join("\n").trim();
           if (full) return full;
         }
       } catch {}
@@ -364,14 +403,29 @@
     if (trimmed.includes("<")) {
       try {
         const doc = new DOMParser().parseFromString(trimmed, "text/xml");
-        const nodes = doc.querySelectorAll("text, p, s");
+        const textNodes = doc.querySelectorAll("text");
+        const pNodes = textNodes.length ? [] : doc.querySelectorAll("p");
+        const nodes = textNodes.length
+          ? textNodes
+          : pNodes.length
+          ? pNodes
+          : doc.querySelectorAll("s");
         if (nodes.length > 0) {
           const parts = [];
           for (const node of nodes) {
-            const txt = decodeEntities(node.textContent || "").replace(/\s+/g, " ").trim();
-            if (txt) parts.push(txt);
+            const txt = decodeEntities(node.textContent || "");
+            const tAttr = node.getAttribute("t");
+            const startAttr = node.getAttribute("start");
+            let ts = "";
+            if (tAttr !== null && tAttr !== "") {
+              ts = formatTimestampMs(tAttr);
+            } else if (startAttr !== null && startAttr !== "" && Number.isFinite(Number(startAttr))) {
+              ts = formatTimestampMs(Number(startAttr) * 1000);
+            }
+            const line = formatTranscriptLine(ts, txt);
+            if (line) parts.push(line);
           }
-          const full = parts.join(" ").replace(/\s+/g, " ").trim();
+          const full = parts.join("\n").trim();
           if (full) return full;
         }
       } catch {}
@@ -437,16 +491,53 @@
   }
 
   function extractFromOpenDom() {
-    const nodes = document.querySelectorAll(
+    const modernRows = document.querySelectorAll("transcript-segment-view-model");
+    if (modernRows.length > 0) {
+      const parts = [];
+      for (const row of modernRows) {
+        const tsEl = row.querySelector(".ytwTranscriptSegmentViewModelTimestamp");
+        const ts = tsEl ? tsEl.textContent : "";
+        const candidates = row.querySelectorAll(
+          "span[role='text'], .ytAttributedStringHost, .yt-core-attributed-string"
+        );
+        let txt = "";
+        for (const el of candidates) {
+          if (tsEl && (el === tsEl || tsEl.contains(el) || el.contains(tsEl))) continue;
+          const val = (el.textContent || "").trim();
+          if (val) {
+            txt = val;
+            break;
+          }
+        }
+        if (!txt) txt = row.textContent || "";
+        const line = formatTranscriptLine(ts, txt);
+        if (line) parts.push(line);
+      }
+      if (parts.length > 0) return parts.join("\n").trim();
+    }
+
+    const legacyRows = document.querySelectorAll("ytd-transcript-segment-renderer");
+    if (legacyRows.length > 0) {
+      const parts = [];
+      for (const row of legacyRows) {
+        const ts = row.querySelector(".segment-timestamp")?.textContent || "";
+        const txt = row.querySelector(".segment-text")?.textContent || "";
+        const line = formatTranscriptLine(ts, txt);
+        if (line) parts.push(line);
+      }
+      if (parts.length > 0) return parts.join("\n").trim();
+    }
+
+    const fallbackNodes = document.querySelectorAll(
       "transcript-segment-view-model .ytAttributedStringHost, ytd-transcript-segment-renderer .segment-text"
     );
-    if (!nodes.length) return "";
+    if (!fallbackNodes.length) return "";
     const parts = [];
-    for (const n of nodes) {
-      const t = (n.textContent || "").replace(/\s+/g, " ").trim();
-      if (t) parts.push(t);
+    for (const n of fallbackNodes) {
+      const line = formatTranscriptLine("", n.textContent);
+      if (line) parts.push(line);
     }
-    return parts.join(" ").trim();
+    return parts.join("\n").trim();
   }
 
   async function resolveTranscript(videoId) {
