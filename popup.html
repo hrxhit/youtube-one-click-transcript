@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OneClick</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="popup">
+    <header class="header">
+      <div class="title-group">
+        <span class="dot" aria-hidden="true"></span>
+        <h1>OneClick</h1>
+      </div>
+      <span class="version" id="ext-version">v2.2.0</span>
+    </header>
+
+    <section class="card" aria-label="Button visibility controls">
+      <label class="row" for="toggle-transcript">
+        <div class="row-copy">
+          <span class="row-title">📜 Transcript Button</span>
+          <span class="row-desc">Show copy transcript button below videos</span>
+        </div>
+        <span class="switch">
+          <input id="toggle-transcript" type="checkbox" role="switch" checked />
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <label class="row" for="toggle-speed">
+        <div class="row-copy">
+          <span class="row-title">⚡ Speed Controller</span>
+          <span class="row-desc">Show 1.5x pill &amp; scroll scroller in player</span>
+        </div>
+        <span class="switch">
+          <input id="toggle-speed" type="checkbox" role="switch" checked />
+          <span class="slider"></span>
+        </span>
+      </label>
+    </section>
+
+    <footer class="footer">
+      <span>Applies live on open YouTube tabs · 100% local</span>
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

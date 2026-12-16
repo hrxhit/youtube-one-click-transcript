@@ -4,6 +4,12 @@
 
   const BUTTON_ID = "my-yt-transcript-button";
   const PANEL_ID = "my-yt-transcript-panel";
+  const SETTINGS_DEFAULTS = {
+    showTranscriptButton: true,
+    showSpeedControl: true,
+  };
+  let featureSettings = { ...SETTINGS_DEFAULTS };
+  let settingsLoaded = false;
   let reqCounter = 0;
   let isBusy = false;
   let resetTimer = null;
@@ -343,8 +349,18 @@
     return null;
   }
 
+  function removeTranscriptButton() {
+    clearTimeout(resetTimer);
+    resetTimer = null;
+    isBusy = false;
+    document.getElementById(BUTTON_ID)?.remove();
+  }
+
   function injectButton() {
-    if (!isWatchPage()) return;
+    if (!featureSettings.showTranscriptButton || !isWatchPage()) {
+      removeTranscriptButton();
+      return;
+    }
 
     const target = findVisibleTarget();
     if (!target) return;
@@ -800,7 +816,7 @@
   }
 
   function ensureSpeedControl() {
-    if (!isPlayerPage()) {
+    if (!featureSettings.showSpeedControl || !isPlayerPage()) {
       removeSpeedControl();
       return;
     }
@@ -873,17 +889,49 @@
   });
 
   function runInjections() {
+    if (!settingsLoaded) return;
     injectButton();
     ensureSpeedControl();
   }
 
   let injectScheduled = false;
   function scheduleInject() {
-    if (injectScheduled) return;
+    if (!settingsLoaded || injectScheduled) return;
     injectScheduled = true;
     requestAnimationFrame(() => {
       injectScheduled = false;
       runInjections();
+    });
+  }
+
+  function initSettings() {
+    if (!chrome?.storage?.local) {
+      settingsLoaded = true;
+      runInjections();
+      return;
+    }
+
+    chrome.storage.local.get(SETTINGS_DEFAULTS, (items) => {
+      featureSettings = {
+        showTranscriptButton: items?.showTranscriptButton !== false,
+        showSpeedControl: items?.showSpeedControl !== false,
+      };
+      settingsLoaded = true;
+      runInjections();
+    });
+
+    chrome.storage.onChanged?.addListener((changes, areaName) => {
+      if (areaName !== "local") return;
+      let changed = false;
+      for (const key of Object.keys(SETTINGS_DEFAULTS)) {
+        if (changes[key]) {
+          featureSettings[key] = changes[key].newValue !== false;
+          changed = true;
+        }
+      }
+      if (changed && settingsLoaded) {
+        runInjections();
+      }
     });
   }
 
@@ -893,7 +941,7 @@
   observer.observe(document.documentElement, { childList: true, subtree: true });
 
   setInterval(runInjections, 1000);
-  runInjections();
+  initSettings();
 
   document.addEventListener("yt-navigate-finish", () => {
     setTimeout(runInjections, 150);

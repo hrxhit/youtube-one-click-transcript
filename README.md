@@ -1,10 +1,8 @@
 <div align="center">
 
-<img src="assets/banner.jpg" alt="YouTube One-Click Transcript" width="100%" />
+# OneClick
 
-# YouTube One-Click Transcript
-
-**Copy any YouTube video's timestamped transcript in one click — and control playback speed (`1.5x` + scroll wheel) right inside the video player.**
+**Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + scroll wheel).**
 
 ![Version](https://img.shields.io/badge/version-2.2.0-2ba640?style=flat-square)
 ![Manifest](https://img.shields.io/badge/manifest-V3-065fd4?style=flat-square)
@@ -15,57 +13,43 @@
 
 ---
 
-## Features
+## What It Does
 
-| Feature | What it does | How to use |
-| :--- | :--- | :--- |
-| **📜 One-Click Transcript** | Copies the full video transcript with timestamps (e.g. `1:54 ...`) straight to your clipboard. | Click **📜 Transcript** below any video. |
-| **⚡ 1.5x Quick Toggle** | Switches playback speed between normal (`1x`) and `1.5x` without opening YouTube menus. | Click the **`1x` / `1.5x`** pill inside the player bar. |
-| **🎚️ Speed Scroller** | Smoothly adjusts playback from **`0.25x` to `4x`** (`0.25x` steps, or `0.05x` fine slider). | **Scroll** directly on the pill, or **hover** to open the scroller. |
-| **🪟 Backup Copy Popup** | Automatically shows a clean copy box if your browser blocks auto-clipboard access. | Click **Copy Transcript** inside the popup. |
-
----
-
-## Visual Guide
-
-### 1. Copy Transcripts in One Click
+### 1. Transcript
+- **One-click copy:** Click **📜 Transcript** below any video to copy the full transcript with timestamps (`0:42 ...`) straight to your clipboard.
+- **Backup copy box:** If your browser blocks auto-clipboard access, a clean copy popup opens automatically.
 
 <p align="center">
-  <img src="assets/ui-preview.svg" alt="YouTube One-Click Transcript UI Preview and States" width="100%" />
+  <img src="assets/ui-preview.svg" alt="OneClick Transcript UI Preview" width="100%" />
 </p>
 
-### 2. Toggle `1.5x` & Scroll Any Speed (`0.25x` – `4x`)
+### 2. Speed
+- **One-click `1.5x` toggle:** Click the **`1x` / `1.5x`** pill inside the player bar to switch between normal and `1.5x` without opening YouTube menus.
+- **Scroll any speed (`0.25x` – `4x`):** Scroll directly on the pill (`0.25x` steps), or hover to pick a preset / drag the fine slider (`0.05x` steps, or hold `Shift` while scrolling).
 
 <p align="center">
-  <img src="assets/speed-preview.svg" alt="YouTube Player 1.5x Button and Speed Scroller Preview" width="100%" />
+  <img src="assets/speed-preview.svg" alt="OneClick Speed Control Preview" width="100%" />
 </p>
 
-> **Pro Tip:** Hold `Shift` while scrolling (or scroll directly on the bottom slider) for ultra-fine **`0.05x`** speed steps.
-
----
-
-## Use Cases
-
-- **Summarize with AI** — Grab a 1-hour podcast or tutorial transcript in 1 second and paste it into ChatGPT, Claude, or Gemini.
-- **Study & Watch Faster** — Click once for `1.5x`, or scroll on the player pill to fly through lectures up to `4x`.
-- **Take Timestamped Notes** — Every copied line keeps its timestamp (`0:42 ...`) so you can jump back to exact moments in Notion, Obsidian, or Google Docs.
+### Toggle Either Button Anytime
+Click the **OneClick** icon in your browser toolbar to turn the **Transcript** button or **Speed** controller **ON / OFF** independently — changes apply live on open YouTube tabs with no refresh needed.
 
 ---
 
 ## Install in 60 Seconds
 
-No coding tools required. Install directly in Chrome, Brave, Edge, or Arc:
+Works in Chrome, Brave, Edge, and Arc:
 
 <p align="center">
   <img src="assets/install-steps.svg" alt="4-Step Beginner Installation Guide" width="100%" />
 </p>
 
-1. Click the green **Code** button at the top of this page → **Download ZIP** (or run `git clone https://github.com/hrxhit/youtube-one-click-transcript.git`).
-2. **Unzip** the downloaded folder somewhere safe (so you don't accidentally delete it later).
-3. Open a new tab and go to **`chrome://extensions`** (or `brave://extensions` / `edge://extensions`).
-4. Turn **ON** **Developer mode** (switch in the top-right corner).
-5. Click **Load unpacked** (top-left) and select the unzipped folder (the one containing `manifest.json`).
-6. Open any YouTube video and **refresh the tab once** — you're ready!
+1. Click **Code → Download ZIP** (or run `git clone https://github.com/hrxhit/youtube-one-click-transcript.git`).
+2. **Unzip** the folder somewhere safe.
+3. Open **`chrome://extensions`** (or `brave://extensions` / `edge://extensions`).
+4. Turn **ON** **Developer mode** (top-right).
+5. Click **Load unpacked** (top-left) and select the folder containing `manifest.json`.
+6. Open YouTube and **refresh the tab once** — done!
 
 ---
 
@@ -74,14 +58,21 @@ No coding tools required. Install directly in Chrome, Brave, Edge, or Arc:
 <details>
 <summary><strong>The buttons didn't appear right after installing — why?</strong></summary>
 
-Just refresh any already-open YouTube tab (`F5` or `Ctrl+R`). Chrome only injects newly installed extensions into tabs loaded or refreshed after installation.
+Refresh any already-open YouTube tab (`F5` or `Ctrl+R`). Chrome only injects newly installed extensions into tabs loaded or refreshed after installation.
+
+</details>
+
+<details>
+<summary><strong>Can I use only Transcript or only Speed?</strong></summary>
+
+Yes. Click the **OneClick** toolbar icon and toggle either button ON or OFF anytime.
 
 </details>
 
 <details>
 <summary><strong>Is my data or watch history sent anywhere?</strong></summary>
 
-No. Everything runs **100% locally** inside your browser on `youtube.com` using only the `clipboardWrite` permission. There are no external servers, analytics, or tracking.
+No. Everything runs **100% locally** inside your browser on `youtube.com` using only `clipboardWrite` and local `storage` (for your button toggles). No external servers, analytics, or tracking.
 
 </details>
 
@@ -95,6 +86,6 @@ That video doesn't have captions or a transcript available on YouTube (common on
 <details>
 <summary><strong>Does the speed button work with YouTube's built-in shortcuts?</strong></summary>
 
-Yes! Native shortcuts (`Shift + >`, `Shift + <`, `Space`, `k`, `f`) continue working normally and stay synced with the speed pill.
+Yes. Native shortcuts (`Shift + >`, `Shift + <`, `Space`, `k`, `f`) continue working normally and stay synced with the speed pill.
 
 </details>
