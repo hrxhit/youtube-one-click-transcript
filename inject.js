@@ -596,4 +596,32 @@
       );
     }
   });
+
+  window.addEventListener("YT_SPEED_SET", (ev) => {
+    const rate = Number(ev.detail?.rate);
+    if (!Number.isFinite(rate) || rate < 0.25 || rate > 4) return;
+
+    const player = document.getElementById("movie_player");
+    if (!player) return;
+
+    try {
+      const available =
+        typeof player.getAvailablePlaybackRates === "function"
+          ? player.getAvailablePlaybackRates()
+          : null;
+      if (
+        typeof player.setPlaybackRate === "function" &&
+        Array.isArray(available) &&
+        available.some((r) => Math.abs(r - rate) < 0.001)
+      ) {
+        player.setPlaybackRate(rate);
+      }
+    } catch {}
+
+    const video =
+      player.querySelector("video.html5-main-video") || player.querySelector("video");
+    if (video && Math.abs(video.playbackRate - rate) > 0.001) {
+      video.playbackRate = rate;
+    }
+  });
 })();
