@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/hero-banner.png" alt="OneClick — YouTube Transcript, Speed & Quality Controls" width="100%" />
+
 # OneClick
 
 **Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + scroll wheel), 3) scroll video quality (`144p`–`4K/8K` + `Auto`).**
@@ -20,7 +22,7 @@
 - **Backup copy box:** If your browser blocks auto-clipboard access, a clean copy popup opens automatically.
 
 <p align="center">
-  <img src="assets/ui-preview.svg" alt="OneClick Transcript UI Preview" width="100%" />
+  <img src="assets/transcript-preview.png" alt="OneClick Transcript UI Preview" width="100%" />
 </p>
 
 ### 2. Speed
@@ -28,7 +30,7 @@
 - **Scroll any speed (`0.25x` – `4x`):** Scroll directly on the pill (`0.25x` steps), or hover to pick a preset / drag the fine slider (`0.05x` steps, or hold `Shift` while scrolling).
 
 <p align="center">
-  <img src="assets/speed-preview.svg" alt="OneClick Speed Control Preview" width="100%" />
+  <img src="assets/speed-preview.png" alt="OneClick Speed Control Preview" width="100%" />
 </p>
 
 ### 3. Quality
@@ -36,7 +38,7 @@
 - **Smooth scroll quality (`144p` – `4K/8K`):** Scroll directly on the pill or popover to step quality up/down (including `1440p` and `4K`) with debounced switching, or hover to pick any available resolution, Premium tier, or drag the stepped slider.
 
 <p align="center">
-  <img src="assets/quality-preview.svg" alt="OneClick Quality Control Preview" width="100%" />
+  <img src="assets/quality-preview.png" alt="OneClick Quality Control Preview" width="100%" />
 </p>
 
 ### Toggle Any Button Anytime
@@ -49,10 +51,10 @@ Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Sp
 Works in Chrome, Brave, Edge, and Arc:
 
 <p align="center">
-  <img src="assets/install-steps.svg" alt="4-Step Beginner Installation Guide" width="100%" />
+  <img src="assets/setup-preview.png" alt="OneClick 60-Second Setup and Feature Toggles" width="100%" />
 </p>
 
-1. Click **Code → Download ZIP** (or run `git clone https://github.com/hrxhit/youtube-one-click-transcript.git`).
+1. Click **Code → Download ZIP** (or run `git clone https://github.com/hrxhit/OneClick.git`).
 2. **Unzip** the folder somewhere safe.
 3. Open **`chrome://extensions`** (or `brave://extensions` / `edge://extensions`).
 4. Turn **ON** **Developer mode** (top-right).
