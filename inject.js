@@ -624,4 +624,287 @@
       video.playbackRate = rate;
     }
   });
+
+  // =========================================================
+  // PLAYER QUALITY CONTROL BRIDGE (MAIN WORLD)
+  // =========================================================
+  const QUALITY_HEIGHT_MAP = {
+    highres: 4320,
+    hd2880: 2880,
+    hd2160: 2160,
+    hd1440: 1440,
+    hd1080: 1080,
+    hd720: 720,
+    large: 480,
+    medium: 360,
+    small: 240,
+    tiny: 144,
+    light: 144,
+  };
+
+  const QUALITY_FALLBACK_LABELS = {
+    highres: "4320p",
+    hd2880: "2880p",
+    hd2160: "2160p",
+    hd1440: "1440p",
+    hd1080: "1080p",
+    hd720: "720p",
+    large: "480p",
+    medium: "360p",
+    small: "240p",
+    tiny: "144p",
+    light: "144p",
+    auto: "Auto",
+  };
+
+  let boundQualityPlayer = null;
+  let lastEmittedQualitySig = "";
+  let qualitySettleTimers = [];
+
+  function parseQualityHeight(quality, rawLabel) {
+    const mapped = QUALITY_HEIGHT_MAP[String(quality || "")];
+    if (typeof mapped === "number") return mapped;
+    const match = String(rawLabel || "").match(/\d+/);
+    return match ? Number(match[0]) : 0;
+  }
+
+  function formatQualityLabel(quality, rawLabel) {
+    const label = String(rawLabel || "").trim();
+    if (label) {
+      return label.replace(/\s+Premium\b/i, "").trim();
+    }
+    return QUALITY_FALLBACK_LABELS[String(quality || "")] || String(quality || "");
+  }
+
+  function getQualityTag(quality, isPremium) {
+    if (isPremium) return "Prem";
+    if (quality === "highres") return "8K";
+    if (quality === "hd2880") return "5K";
+    if (quality === "hd2160") return "4K";
+    if (quality === "hd1440" || quality === "hd1080") return "HD";
+    return "";
+  }
+
+  function isPlayerShowingAd(player) {
+    if (!player) return false;
+    if (player.classList.contains("ad-showing")) return true;
+    try {
+      if (typeof player.getPresentingPlayerType === "function") {
+        const pt = player.getPresentingPlayerType();
+        if (pt === 2 || pt === 3) return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function readAvailableQualityOptions(player) {
+    const options = [];
+    const seen = new Set();
+
+    try {
+      const data =
+        typeof player.getAvailableQualityData === "function"
+          ? player.getAvailableQualityData()
+          : null;
+      if (Array.isArray(data) && data.length > 0) {
+        for (const entry of data) {
+          if (!entry || !entry.quality || entry.quality === "auto") continue;
+          if (entry.isPlayable === false || entry.paygatedQualityDetails) continue;
+          const quality = String(entry.quality);
+          const rawLabel = String(entry.qualityLabel || "").trim();
+          const formatId = entry.formatId ? String(entry.formatId) : null;
+          const isPremium = /\bpremium\b/i.test(rawLabel);
+          const label = formatQualityLabel(quality, rawLabel);
+          const key = `${quality}|${formatId || ""}|${label}|${isPremium ? 1 : 0}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          options.push({
+            quality,
+            label,
+            rawLabel: rawLabel || label,
+            formatId,
+            height: parseQualityHeight(quality, rawLabel),
+            isPremium,
+            tag: getQualityTag(quality, isPremium),
+          });
+        }
+      }
+    } catch {}
+
+    if (options.length === 0) {
+      try {
+        const levels =
+          typeof player.getAvailableQualityLevels === "function"
+            ? player.getAvailableQualityLevels()
+            : null;
+        if (Array.isArray(levels)) {
+          for (const lvl of levels) {
+            if (!lvl || lvl === "auto" || lvl === "unknown") continue;
+            const quality = String(lvl);
+            if (seen.has(quality)) continue;
+            seen.add(quality);
+            const label = formatQualityLabel(quality, "");
+            options.push({
+              quality,
+              label,
+              rawLabel: label,
+              formatId: null,
+              height: parseQualityHeight(quality, ""),
+              isPremium: false,
+              tag: getQualityTag(quality, false),
+            });
+          }
+        }
+      } catch {}
+    }
+
+    options.sort((a, b) => {
+      if (a.height !== b.height) return b.height - a.height;
+      if (a.isPremium !== b.isPremium) return a.isPremium ? -1 : 1;
+      return 0;
+    });
+
+    return options;
+  }
+
+  function readQualityState(player) {
+    if (!player) return null;
+    let videoId = getCurrentVideoId();
+    try {
+      const vd = typeof player.getVideoData === "function" ? player.getVideoData() : null;
+      if (vd?.video_id) videoId = vd.video_id;
+    } catch {}
+
+    const isAd = isPlayerShowingAd(player);
+    const options = isAd ? [] : readAvailableQualityOptions(player);
+
+    let supportsAuto = true;
+    try {
+      const levels =
+        typeof player.getAvailableQualityLevels === "function"
+          ? player.getAvailableQualityLevels()
+          : null;
+      if (Array.isArray(levels) && levels.length > 0) {
+        supportsAuto = levels.includes("auto");
+      }
+    } catch {}
+
+    let preferred = "auto";
+    try {
+      if (typeof player.getPreferredQuality === "function") {
+        const p = player.getPreferredQuality();
+        if (p && p !== "unknown") preferred = String(p);
+      }
+    } catch {}
+
+    let playback = "";
+    try {
+      if (typeof player.getPlaybackQuality === "function") {
+        const pb = player.getPlaybackQuality();
+        if (pb && pb !== "unknown") playback = String(pb);
+      }
+    } catch {}
+
+    let playbackLabel = "";
+    try {
+      if (typeof player.getPlaybackQualityLabel === "function") {
+        playbackLabel = String(player.getPlaybackQualityLabel() || "").trim();
+      }
+    } catch {}
+
+    return {
+      videoId: videoId || "",
+      isAd,
+      preferred,
+      playback,
+      playbackLabel,
+      supportsAuto,
+      options,
+    };
+  }
+
+  function emitQualityState(player, force = false) {
+    const targetPlayer = player || document.getElementById("movie_player");
+    if (!targetPlayer) return;
+    bindQualityPlayerEvents(targetPlayer);
+
+    const state = readQualityState(targetPlayer);
+    if (!state) return;
+
+    const payload = JSON.stringify(state);
+    if (!force && payload === lastEmittedQualitySig) return;
+    lastEmittedQualitySig = payload;
+
+    window.dispatchEvent(new CustomEvent("YT_QUALITY_STATE", { detail: payload }));
+  }
+
+  function bindQualityPlayerEvents(player) {
+    if (!player || player === boundQualityPlayer) return;
+    boundQualityPlayer = player;
+    if (typeof player.addEventListener !== "function") return;
+
+    const onUpdate = () => emitQualityState(player, false);
+    for (const evtName of ["onPlaybackQualityChange", "onStateChange", "onVideoDataChange"]) {
+      try {
+        player.addEventListener(evtName, onUpdate);
+      } catch {}
+    }
+  }
+
+  function clearQualitySettleTimers() {
+    for (const id of qualitySettleTimers) clearTimeout(id);
+    qualitySettleTimers = [];
+  }
+
+  window.addEventListener("YT_QUALITY_GET", () => {
+    const player = document.getElementById("movie_player");
+    if (player) emitQualityState(player, true);
+  });
+
+  window.addEventListener("YT_QUALITY_SET", (ev) => {
+    let detail = ev.detail;
+    if (typeof detail === "string") {
+      try {
+        detail = JSON.parse(detail);
+      } catch {
+        return;
+      }
+    }
+    const quality = detail?.quality ? String(detail.quality) : "";
+    const formatId = detail?.formatId ? String(detail.formatId) : undefined;
+    if (!quality) return;
+
+    const player = document.getElementById("movie_player");
+    if (!player || isPlayerShowingAd(player)) return;
+    bindQualityPlayerEvents(player);
+
+    try {
+      if (quality === "auto") {
+        if (typeof player.setPlaybackQualityRange === "function") {
+          player.setPlaybackQualityRange("auto", "auto");
+        } else if (typeof player.setPlaybackQuality === "function") {
+          player.setPlaybackQuality("auto");
+        }
+      } else {
+        if (typeof player.setPlaybackQualityRange === "function") {
+          if (formatId) {
+            player.setPlaybackQualityRange(quality, quality, formatId);
+          } else {
+            player.setPlaybackQualityRange(quality, quality);
+          }
+        } else if (typeof player.setPlaybackQuality === "function") {
+          player.setPlaybackQuality(quality);
+        }
+      }
+    } catch (err) {
+      console.warn("[OneClick] Quality switch failed:", err);
+    }
+
+    clearQualitySettleTimers();
+    emitQualityState(player, true);
+    qualitySettleTimers.push(
+      setTimeout(() => emitQualityState(player, false), 250),
+      setTimeout(() => emitQualityState(player, false), 900)
+    );
+  });
 })();

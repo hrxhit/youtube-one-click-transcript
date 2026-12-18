@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" width="960" height="440" role="img" aria-label="YouTube Player Quality Button and Scroller Preview">
+  <defs>
+    <linearGradient id="qpBgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#111622"/>
+    </linearGradient>
+    <linearGradient id="qpVideoGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#171b24"/>
+      <stop offset="70%" stop-color="#12151c"/>
+      <stop offset="100%" stop-color="#0b0d12"/>
+    </linearGradient>
+    <filter id="qpShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="qpBlueGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="0" stdDeviation="5" flood-color="#58a6ff" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="0" y="0" width="960" height="440" rx="16" fill="url(#qpBgGrad)" stroke="#30363d" stroke-width="1.5"/>
+
+  <!-- Top Header -->
+  <text x="32" y="34" fill="#8b949e" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2">PLAYER QUALITY CONTROL &amp; SCROLLER</text>
+  <rect x="698" y="16" width="230" height="24" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+  <circle cx="714" cy="28" r="4" fill="#58a6ff"/>
+  <text x="726" y="32" fill="#c9d1d9" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="11" font-weight="500">144p to 4K/8K + Auto · Zero Stutter</text>
+
+  <!-- Simulated YouTube Video Player Viewport -->
+  <rect x="32" y="54" width="896" height="354" rx="14" fill="url(#qpVideoGrad)" stroke="#2a2f3a" stroke-width="1.2" filter="url(#qpShadow)"/>
+
+  <!-- Left-side Callout Cards -->
+  <g font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
+    <!-- Callout 1 -->
+    <rect x="56" y="76" width="386" height="72" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+    <rect x="74" y="94" width="44" height="36" rx="10" fill="#1f2937" stroke="#58a6ff" stroke-width="1.2"/>
+    <text x="96" y="117" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">1080p</text>
+    <text x="132" y="108" fill="#f0f6fc" font-size="14" font-weight="700">1. One-Click Max / Auto Toggle</text>
+    <text x="132" y="128" fill="#8b949e" font-size="12.5">Click the pill to jump straight to Max HD or back to Auto.</text>
+
+    <!-- Callout 2 -->
+    <rect x="56" y="162" width="386" height="72" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+    <rect x="74" y="180" width="44" height="36" rx="10" fill="#132a1c" stroke="#2ba640" stroke-width="1.2"/>
+    <path d="M96 188 V208 M91 193 L96 188 L101 193 M91 203 L96 208 L101 203" fill="none" stroke="#56d364" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="132" y="194" fill="#f0f6fc" font-size="14" font-weight="700">2. Scroll Quality Up or Down</text>
+    <text x="132" y="214" fill="#8b949e" font-size="12.5">Debounced switching skips buffering while you scroll fast.</text>
+
+    <!-- Callout 3 -->
+    <rect x="56" y="248" width="386" height="72" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
+    <rect x="74" y="266" width="44" height="36" rx="10" fill="#1d1b29" stroke="#a371f7" stroke-width="1.2"/>
+    <line x1="83" y1="284" x2="109" y2="284" stroke="#d2a8ff" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="99" cy="284" r="4" fill="#ffffff"/>
+    <text x="132" y="280" fill="#f0f6fc" font-size="14" font-weight="700">3. Hover for Presets &amp; Slider</text>
+    <text x="132" y="300" fill="#8b949e" font-size="12.5">Pick any playable resolution, Premium tier, or Auto.</text>
+  </g>
+
+  <!-- Dashed connector line -->
+  <path d="M442 198 H586" stroke="#58a6ff" stroke-width="1.4" stroke-dasharray="4,4" opacity="0.75"/>
+  <circle cx="588" cy="198" r="3.5" fill="#58a6ff"/>
+
+  <!-- Floating Quality Scroller Popover -->
+  <g transform="translate(596, 66)" filter="url(#qpShadow)" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif">
+    <rect x="0" y="0" width="168" height="264" rx="14" fill="#181818" stroke="rgba(255,255,255,0.18)" stroke-width="1.2"/>
+
+    <!-- Header -->
+    <text x="14" y="22" fill="rgba(255,255,255,0.62)" font-size="10.5" font-weight="700" letter-spacing="0.8">QUALITY</text>
+    <text x="154" y="22" text-anchor="end" fill="#ffffff" font-size="13" font-weight="700">1080p60</text>
+
+    <!-- Quality list -->
+    <text x="20" y="47" fill="rgba(255,255,255,0.85)" font-size="12.5" font-weight="500">2160p60</text>
+    <text x="148" y="46" text-anchor="end" fill="rgba(255,255,255,0.52)" font-size="10" font-weight="600">4K</text>
+
+    <text x="20" y="75" fill="rgba(255,255,255,0.85)" font-size="12.5" font-weight="500">1440p60</text>
+    <text x="148" y="74" text-anchor="end" fill="rgba(255,255,255,0.52)" font-size="10" font-weight="600">HD</text>
+
+    <!-- Selected 1080p60 row -->
+    <rect x="10" y="86" width="148" height="29" rx="8" fill="#ffffff"/>
+    <text x="20" y="105" fill="#0f0f0f" font-size="13" font-weight="700">1080p60</text>
+    <text x="148" y="104" text-anchor="end" fill="#555555" font-size="10" font-weight="600">HD</text>
+
+    <text x="20" y="133" fill="rgba(255,255,255,0.85)" font-size="12.5" font-weight="500">720p60</text>
+    <text x="20" y="160" fill="rgba(255,255,255,0.85)" font-size="12.5" font-weight="500">480p</text>
+
+    <!-- Scrollbar indicator -->
+    <rect x="159" y="38" width="3" height="58" rx="1.5" fill="rgba(255,255,255,0.28)"/>
+
+    <!-- Auto divider + Auto row -->
+    <line x1="10" y1="173" x2="158" y2="173" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+    <text x="20" y="196" fill="rgba(255,255,255,0.88)" font-size="13" font-weight="500">Auto</text>
+    <text x="148" y="195" text-anchor="end" fill="rgba(255,255,255,0.52)" font-size="10" font-weight="600">1080p60</text>
+
+    <!-- Divider + Slider -->
+    <line x1="10" y1="210" x2="158" y2="210" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+    <rect x="14" y="224" width="140" height="4" rx="2" fill="rgba(255,255,255,0.22)"/>
+    <rect x="14" y="224" width="98" height="4" rx="2" fill="#ffffff"/>
+    <circle cx="112" cy="226" r="6.5" fill="#ffffff"/>
+
+    <!-- Hint -->
+    <text x="84" y="250" text-anchor="middle" fill="rgba(255,255,255,0.52)" font-size="10">Click: Max/Auto · Scroll: adjust</text>
+  </g>
+
+  <!-- Progress Bar -->
+  <rect x="48" y="340" width="864" height="4" rx="2" fill="rgba(255,255,255,0.22)"/>
+  <rect x="48" y="340" width="320" height="4" rx="2" fill="#ff0033"/>
+  <circle cx="368" cy="342" r="6" fill="#ff0033"/>
+
+  <!-- Bottom Player Control Bar -->
+  <circle cx="68" cy="374" r="19" fill="rgba(255,255,255,0.12)"/>
+  <path d="M63 366 L76 374 L63 382 Z" fill="#ffffff"/>
+
+  <circle cx="114" cy="374" r="19" fill="rgba(255,255,255,0.12)"/>
+  <path d="M106 371 H110 L115 367 V381 L110 377 H106 Z" fill="#ffffff"/>
+  <path d="M118 370 C120 372 120 376 118 378" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+
+  <rect x="141" y="355" width="96" height="38" rx="19" fill="rgba(255,255,255,0.12)"/>
+  <text x="189" y="379" text-anchor="middle" fill="#ffffff" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="13" font-weight="500">1:54 / 6:41</text>
+
+  <!-- Right Controls Pill -->
+  <rect x="572" y="355" width="340" height="38" rx="19" fill="rgba(255,255,255,0.13)"/>
+
+  <!-- Speed Pill -->
+  <rect x="582" y="362" width="44" height="24" rx="12" fill="rgba(255,255,255,0.16)"/>
+  <text x="604" y="378" text-anchor="middle" fill="#ffffff" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="700">1x</text>
+
+  <!-- Injected Quality Pill inside Right Controls -->
+  <rect x="634" y="362" width="66" height="24" rx="12" fill="#ffffff" stroke="#58a6ff" stroke-width="1.6" filter="url(#qpBlueGlow)"/>
+  <text x="667" y="378" text-anchor="middle" fill="#0f0f0f" font-family="Roboto, -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif" font-size="12" font-weight="700">1080p60</text>
+
+  <!-- Autoplay toggle icon -->
+  <rect x="716" y="366" width="26" height="16" rx="8" fill="#ffffff"/>
+  <circle cx="733" cy="374" r="5" fill="#0f0f0f"/>
+
+  <!-- CC icon -->
+  <rect x="756" y="366" width="22" height="16" rx="3" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+  <line x1="761" y1="373" x2="766" y2="373" stroke="#ffffff" stroke-width="1.5"/>
+  <line x1="768" y1="373" x2="773" y2="373" stroke="#ffffff" stroke-width="1.5"/>
+  <line x1="761" y1="377" x2="771" y2="377" stroke="#ffffff" stroke-width="1.5"/>
+
+  <!-- Settings gear + HD badge -->
+  <circle cx="802" cy="374" r="6.5" fill="none" stroke="#ffffff" stroke-width="1.8"/>
+  <rect x="805" y="363" width="16" height="10" rx="2" fill="#ff0033"/>
+  <text x="813" y="371" text-anchor="middle" fill="#ffffff" font-family="Roboto, Arial, sans-serif" font-size="7" font-weight="700">HD</text>
+
+  <!-- Theater icon -->
+  <rect x="834" y="366" width="24" height="16" rx="2.5" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+  <path d="M841 371 L838 374 L841 377 M851 371 L854 374 L851 377" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/>
+
+  <!-- Fullscreen icon -->
+  <path d="M874 371 V366 H879 M892 371 V366 H887 M874 377 V382 H879 M892 377 V382 H887" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

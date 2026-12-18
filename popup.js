@@ -1,13 +1,13 @@
 (() => {
   "use strict";
 
-  const DEFAULTS = {
-    showTranscriptButton: true,
-    showSpeedControl: true,
-  };
+  const TOGGLE_FIELDS = [
+    { key: "showTranscriptButton", id: "toggle-transcript" },
+    { key: "showSpeedControl", id: "toggle-speed" },
+    { key: "showQualityControl", id: "toggle-quality" },
+  ];
 
-  const transcriptToggle = document.getElementById("toggle-transcript");
-  const speedToggle = document.getElementById("toggle-speed");
+  const DEFAULTS = Object.fromEntries(TOGGLE_FIELDS.map(({ key }) => [key, true]));
   const versionBadge = document.getElementById("ext-version");
 
   if (versionBadge && chrome?.runtime?.getManifest) {
@@ -17,9 +17,15 @@
     }
   }
 
+  function getToggleElement(id) {
+    return document.getElementById(id);
+  }
+
   function applyToUI(settings) {
-    transcriptToggle.checked = settings.showTranscriptButton !== false;
-    speedToggle.checked = settings.showSpeedControl !== false;
+    for (const { key, id } of TOGGLE_FIELDS) {
+      const el = getToggleElement(id);
+      if (el) el.checked = settings[key] !== false;
+    }
   }
 
   function saveSetting(key, value) {
@@ -30,21 +36,22 @@
     applyToUI({ ...DEFAULTS, ...items });
   });
 
-  transcriptToggle.addEventListener("change", () => {
-    saveSetting("showTranscriptButton", transcriptToggle.checked);
-  });
-
-  speedToggle.addEventListener("change", () => {
-    saveSetting("showSpeedControl", speedToggle.checked);
-  });
+  for (const { key, id } of TOGGLE_FIELDS) {
+    const el = getToggleElement(id);
+    if (el) {
+      el.addEventListener("change", () => {
+        saveSetting(key, el.checked);
+      });
+    }
+  }
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;
-    if (changes.showTranscriptButton) {
-      transcriptToggle.checked = changes.showTranscriptButton.newValue !== false;
-    }
-    if (changes.showSpeedControl) {
-      speedToggle.checked = changes.showSpeedControl.newValue !== false;
+    for (const { key, id } of TOGGLE_FIELDS) {
+      if (changes[key]) {
+        const el = getToggleElement(id);
+        if (el) el.checked = changes[key].newValue !== false;
+      }
     }
   });
 })();

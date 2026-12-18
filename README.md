@@ -2,9 +2,9 @@
 
 # OneClick
 
-**Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + scroll wheel).**
+**Simple one-click controls for YouTube — 1) copy timestamped transcripts, 2) control playback speed (`1.5x` + scroll wheel), 3) scroll video quality (`144p`–`4K/8K` + `Auto`).**
 
-![Version](https://img.shields.io/badge/version-2.2.0-2ba640?style=flat-square)
+![Version](https://img.shields.io/badge/version-2.3.0-2ba640?style=flat-square)
 ![Manifest](https://img.shields.io/badge/manifest-V3-065fd4?style=flat-square)
 ![Browsers](https://img.shields.io/badge/browsers-Chrome%20%7C%20Brave%20%7C%20Edge-1f2328?style=flat-square)
 ![Privacy](https://img.shields.io/badge/privacy-100%25%20local-6e7681?style=flat-square)
@@ -31,8 +31,16 @@
   <img src="assets/speed-preview.svg" alt="OneClick Speed Control Preview" width="100%" />
 </p>
 
-### Toggle Either Button Anytime
-Click the **OneClick** icon in your browser toolbar to turn the **Transcript** button or **Speed** controller **ON / OFF** independently — changes apply live on open YouTube tabs with no refresh needed.
+### 3. Quality
+- **One-click Max / Auto toggle:** Click the **`Auto` / `1080p`** pill inside the player bar to jump straight to the highest playable resolution or switch back to `Auto`.
+- **Smooth scroll quality (`144p` – `4K/8K`):** Scroll directly on the pill or popover to step quality up/down with debounced switching (no mid-scroll buffering stutter), or hover to pick any available resolution, Premium tier, or drag the stepped slider.
+
+<p align="center">
+  <img src="assets/quality-preview.svg" alt="OneClick Quality Control Preview" width="100%" />
+</p>
+
+### Toggle Any Button Anytime
+Click the **OneClick** icon in your browser toolbar to turn **Transcript**, **Speed**, or **Quality** **ON / OFF** independently — changes apply live on open YouTube tabs with no refresh needed.
 
 ---
 
@@ -63,9 +71,9 @@ Refresh any already-open YouTube tab (`F5` or `Ctrl+R`). Chrome only injects new
 </details>
 
 <details>
-<summary><strong>Can I use only Transcript or only Speed?</strong></summary>
+<summary><strong>Can I use only Transcript, Speed, or Quality?</strong></summary>
 
-Yes. Click the **OneClick** toolbar icon and toggle either button ON or OFF anytime.
+Yes. Click the **OneClick** toolbar icon and toggle Transcript, Speed, or Quality ON or OFF independently anytime.
 
 </details>
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "OneClick",
-  "version": "2.2.0",
-  "description": "Copy YouTube transcripts with one click and control playback speed (1.5x toggle + scroll scroller) right from the player bar.",
+  "version": "2.3.0",
+  "description": "Copy YouTube transcripts with one click and control playback speed & video quality with scroll scrollers right from the player bar.",
   "permissions": [
     "clipboardWrite",
     "storage"
