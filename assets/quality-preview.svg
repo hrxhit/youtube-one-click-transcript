@@ -35,8 +35,8 @@
     <rect x="56" y="76" width="386" height="72" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
     <rect x="74" y="94" width="44" height="36" rx="10" fill="#1f2937" stroke="#58a6ff" stroke-width="1.2"/>
     <text x="96" y="117" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">1080p</text>
-    <text x="132" y="108" fill="#f0f6fc" font-size="14" font-weight="700">1. One-Click Max / Auto Toggle</text>
-    <text x="132" y="128" fill="#8b949e" font-size="12.5">Click the pill to jump straight to Max HD or back to Auto.</text>
+    <text x="132" y="108" fill="#f0f6fc" font-size="14" font-weight="700">1. One-Click 1080p / Auto Toggle</text>
+    <text x="132" y="128" fill="#8b949e" font-size="12.5">Prioritizes 1080p → 720p → 480p → 360p on click.</text>
 
     <!-- Callout 2 -->
     <rect x="56" y="162" width="386" height="72" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.2"/>
@@ -50,8 +50,8 @@
     <rect x="74" y="266" width="44" height="36" rx="10" fill="#1d1b29" stroke="#a371f7" stroke-width="1.2"/>
     <line x1="83" y1="284" x2="109" y2="284" stroke="#d2a8ff" stroke-width="2" stroke-linecap="round"/>
     <circle cx="99" cy="284" r="4" fill="#ffffff"/>
-    <text x="132" y="280" fill="#f0f6fc" font-size="14" font-weight="700">3. Hover for Presets &amp; Slider</text>
-    <text x="132" y="300" fill="#8b949e" font-size="12.5">Pick any playable resolution, Premium tier, or Auto.</text>
+    <text x="132" y="280" fill="#f0f6fc" font-size="14" font-weight="700">3. Hover for 1440p/4K &amp; Slider</text>
+    <text x="132" y="300" fill="#8b949e" font-size="12.5">Use the scroller or slider for 1440p, 4K, Premium, or Auto.</text>
   </g>
 
   <!-- Dashed connector line -->
@@ -96,7 +96,7 @@
     <circle cx="112" cy="226" r="6.5" fill="#ffffff"/>
 
     <!-- Hint -->
-    <text x="84" y="250" text-anchor="middle" fill="rgba(255,255,255,0.52)" font-size="10">Click: Max/Auto · Scroll: adjust</text>
+    <text x="84" y="250" text-anchor="middle" fill="rgba(255,255,255,0.52)" font-size="10">Click: 1080p/Auto · Scroll</text>
   </g>
 
   <!-- Progress Bar -->

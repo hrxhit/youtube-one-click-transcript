@@ -32,8 +32,8 @@
 </p>
 
 ### 3. Quality
-- **One-click Max / Auto toggle:** Click the **`Auto` / `1080p`** pill inside the player bar to jump straight to the highest playable resolution or switch back to `Auto`.
-- **Smooth scroll quality (`144p` – `4K/8K`):** Scroll directly on the pill or popover to step quality up/down with debounced switching (no mid-scroll buffering stutter), or hover to pick any available resolution, Premium tier, or drag the stepped slider.
+- **Smart 1080p / Auto toggle:** Click the **`Auto` / `1080p`** pill inside the player bar to switch to the best standard HD quality in priority order (**`1080p` → `720p` → `480p` → `360p`**) — capping one-click at `1080p60` on 4K videos while still giving older videos their maximum available quality, or click again to return to `Auto`.
+- **Smooth scroll quality (`144p` – `4K/8K`):** Scroll directly on the pill or popover to step quality up/down (including `1440p` and `4K`) with debounced switching, or hover to pick any available resolution, Premium tier, or drag the stepped slider.
 
 <p align="center">
   <img src="assets/quality-preview.svg" alt="OneClick Quality Control Preview" width="100%" />

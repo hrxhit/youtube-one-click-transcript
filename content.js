@@ -941,6 +941,7 @@
   const QUALITY_WHEEL_THRESHOLD = 45;
   const QUALITY_COMMIT_DEBOUNCE_MS = 140;
   const QUALITY_OPTIMISTIC_TTL_MS = 1800;
+  const QUALITY_CLICK_PRIORITY_HEIGHTS = [1080, 720, 480, 360];
 
   let qualityState = {
     videoId: "",
@@ -1058,6 +1059,16 @@
       return bestIdx;
     }
     return -1;
+  }
+
+  function findDefaultClickQualityIndex(options) {
+    if (!Array.isArray(options) || options.length === 0) return -1;
+    for (const targetHeight of QUALITY_CLICK_PRIORITY_HEIGHTS) {
+      const idx = options.findIndex((o) => o.height === targetHeight);
+      if (idx !== -1) return idx;
+    }
+    const cappedIdx = options.findIndex((o) => (o.height || 0) <= 1080);
+    return cappedIdx !== -1 ? cappedIdx : 0;
   }
 
   function getEffectiveQualityView() {
@@ -1199,6 +1210,10 @@
     const popover = document.getElementById(QUALITY_POPOVER_ID);
     const listRebuilt = popover ? renderQualityOptionsList(popover, options) : false;
 
+    const clickTargetIdx = findDefaultClickQualityIndex(options);
+    const clickTargetOpt = clickTargetIdx >= 0 ? options[clickTargetIdx] : null;
+    const clickTargetLabel = clickTargetOpt ? formatCompactPillLabel(clickTargetOpt) : "1080p";
+
     if (!recenter && !listRebuilt && selectionKey === lastRenderedQualitySelectionKey) {
       return;
     }
@@ -1222,11 +1237,16 @@
           : pillText;
       btn.setAttribute(
         "aria-label",
-        `Video quality ${ariaDesc}. Click to toggle Max/Auto, scroll to adjust.`
+        `Video quality ${ariaDesc}. Click to toggle ${clickTargetLabel}/Auto, scroll to adjust.`
       );
     }
 
     if (!popover) return;
+
+    const hintEl = popover.querySelector(".my-yt-quality-hint");
+    if (hintEl) {
+      hintEl.textContent = `Click: ${clickTargetLabel}/Auto · Scroll`;
+    }
 
     const readout = popover.querySelector(".my-yt-quality-pop-value");
     if (readout) {
@@ -1428,16 +1448,17 @@
       }
 
       const view = getEffectiveQualityView();
-      const highest = options[0];
-      const isAtHighest =
+      const targetIdx = findDefaultClickQualityIndex(options);
+      const targetOpt = targetIdx >= 0 ? options[targetIdx] : options[0];
+      const isAtTarget =
         view.mode === "manual" &&
-        view.optionIndex === 0 &&
+        view.optionIndex === targetIdx &&
         qualityState.supportsAuto !== false;
 
-      if (isAtHighest) {
+      if (isAtTarget) {
         applyQualityChoice("auto", 0);
       } else {
-        selectQualityOption(highest, 0);
+        selectQualityOption(targetOpt, 0);
       }
 
       if (e.detail > 0) btn.blur();
@@ -1530,7 +1551,7 @@
 
     const hint = document.createElement("div");
     hint.className = "my-yt-quality-hint";
-    hint.textContent = "Click: Max/Auto · Scroll: adjust";
+    hint.textContent = "Click: 1080p/Auto · Scroll";
 
     popover.append(header, listEl, autoWrap, sliderRow, hint);
 
